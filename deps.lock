@@ -17,3 +17,54 @@ ruby:
       x86_64_linux:
         hash: SHA256=8db11e62a77788134c2b1fac7c30d6e5c4eefb7afb457843ddef5db2de59a20f
         link: https://github.com/d3mlabs/homebrew-d3mlabs/releases/download/ruby@4.0.6-4.0.6/ruby%404.0.6-4.0.6.x86_64_linux.bottle.tar.gz
+bundler:
+  simplecov:
+    group: runtime
+    version: 1.3.2
+    hash: SHA256=2a22ec1759f1b8db60881a2e038758956fc69ef93ed669be0bde0678de6d0e85
+    source: 1.3.2
+  ast_transform:
+    group: runtime
+    version: 3.2.0
+    hash: SHA256=0ec6b796b83d5789f35bde06786dc459d985314657f60ba606d3d0f25ce5ef37
+    source: 3.2.0
+  sorbet-runtime:
+    group: runtime
+    version: 0.6.13749
+    hash: SHA256=0a40b6ea1532e1407a5b1c8ac831819f1aee3450db5e7b2e796fe2745a1ce8ee
+    source: 0.6.13749
+  minitest:
+    group: test
+    version: 5.27.0
+    hash: SHA256=2d3b17f8a36fe7801c1adcffdbc38233b938eb0b4966e97a6739055a45fa77d5
+    source: 5.27.0
+  minitest-reporters:
+    group: test
+    version: 1.8.0
+    hash: SHA256=8ce5280fb73ad3178ae525454df169b6f28c1b38b1d088ea91815d3a370ba384
+    source: 1.8.0
+  rake:
+    group: test
+    version: 13.4.2
+    hash: SHA256=cb825b2bd5f1f8e91ca37bddb4b9aaf345551b4731da62949be002fa89283701
+    source: 13.4.2
+  rspock:
+    group: test
+    version: 3.0.0
+    hash: SHA256=279095618eb3f154a6770829a1b8537d65bb22a41555f5d89a727aeb19d0bb1e
+    source: 3.0.0
+  rubocop-d3mlabs:
+    group: style
+    version: 1.0.0
+    hash: SHA256=2afa6d44ae7fae53f15e5e9df67627d59b3b6c96d8b147dd72c06547d3f923cb
+    source: 1.0.0
+  sorbet:
+    group: typecheck
+    version: 0.6.13749
+    hash: SHA256=110725f4c2a431901837679e027ab1376183116acbfbbea629c532b8e31f4710
+    source: 0.6.13749
+  tapioca:
+    group: typecheck
+    version: 0.20.0
+    hash: SHA256=b375ed7bf51d2c86c09543eafedd0de85513634187c0f7a062615af8bb9347a0
+    source: 0.20.0

@@ -5,48 +5,23 @@
 # Please instead update this file by running `bin/tapioca gem ast_transform`.
 
 
-# pkg:gem/ast_transform#lib/ast_transform/instruction_sequence.rb:3
+# pkg:gem/ast_transform#lib/ast_transform/version.rb:3
 module ASTTransform
   class << self
-    # pkg:gem/ast_transform#lib/ast_transform.rb:37
+    # pkg:gem/ast_transform#lib/ast_transform.rb:17
     def acronym(acronym); end
 
-    # pkg:gem/ast_transform#lib/ast_transform.rb:33
+    # pkg:gem/ast_transform#lib/ast_transform.rb:13
     def acronyms; end
 
-    # pkg:gem/ast_transform#lib/ast_transform.rb:42
+    # pkg:gem/ast_transform#lib/ast_transform.rb:22
     def install; end
 
-    # pkg:gem/ast_transform#lib/ast_transform.rb:56
+    # pkg:gem/ast_transform#lib/ast_transform.rb:36
     def output_path; end
 
-    # pkg:gem/ast_transform#lib/ast_transform.rb:54
+    # pkg:gem/ast_transform#lib/ast_transform.rb:34
     def output_path=(_arg0); end
-
-    # Parses the given +source+ into the framework's AST vocabulary. The entry point for analysis-only consumers
-    # that never emit (see ASTTransform::AbstractAnalysis); transformation pipelines go through Transformer.
-    #
-    # @param source [String] The input source code.
-    # @param file_path [String] The file path recorded on source locations.
-    #
-    # @return [Parser::AST::Node] The AST.
-    #
-    # pkg:gem/ast_transform#lib/ast_transform.rb:20
-    def parse(source, file_path: T.unsafe(nil)); end
-
-    # Parses the source in the given +file_path+ (see .parse).
-    #
-    # @param file_path [String] The input file path.
-    #
-    # @return [Parser::AST::Node] The AST.
-    #
-    # pkg:gem/ast_transform#lib/ast_transform.rb:29
-    def parse_file(file_path); end
-
-    private
-
-    # pkg:gem/ast_transform#lib/ast_transform.rb:62
-    def source_parser; end
   end
 end
 
@@ -69,7 +44,7 @@ end
 #     end
 #   end
 #
-#   SendCounter.new.run(ASTTransform.parse(source)).count
+#   SendCounter.new.run(SourceParser.new.parse(source)).count
 #
 # pkg:gem/ast_transform#lib/ast_transform/abstract_analysis.rb:26
 class ASTTransform::AbstractAnalysis < ::ASTTransform::AbstractProcessor
@@ -180,23 +155,6 @@ module ASTTransform::InstructionSequence::Mixin
   def load_iseq(source_path); end
 end
 
-# Extends the default Prism parser builder to distinguish keyword arguments from hash literals in the AST.
-#
-# The upstream builder always emits :hash nodes for both `foo(bar: 1)` and `foo({ bar: 1 })`. Unparser uses the
-# node type to decide whether to emit braces: :hash gets `{}`, :kwargs does not. Since Ruby 3.0+ treats these as
-# semantically different (strict keyword/positional separation), we need the AST to preserve the distinction.
-#
-# NOTE: parsed nodes deliberately stay plain Parser::AST::Node. Custom node classes exist only for registered
-# custom types (see ASTTransform::Node), which are IR and never reach Unparser: AST::Node#eql? compares class, and
-# Unparser verifies dynamic-string emission by re-parsing and comparing eql? against the freshly parsed
-# (plain-class) node — custom-class nodes of standard types would fail that verification.
-#
-# pkg:gem/ast_transform#lib/ast_transform/kwargs_builder.rb:16
-class ASTTransform::KwargsBuilder < ::Prism::Translation::Parser::Builder
-  # pkg:gem/ast_transform#lib/ast_transform/kwargs_builder.rb:17
-  def associate(begin_t, pairs, end_t); end
-end
-
 # Line-addressed output: text is placed at absolute line numbers, top to bottom, and the cursor never rewinds.
 # When a placement's target line is already behind the cursor, the text is packed (`; `) onto the current line
 # instead — Ruby lets statements share a physical line, so alignment degrades locally and the next placement
@@ -210,13 +168,15 @@ class ASTTransform::Layout
 
   # The line number currently being written; the next fresh line would be +cursor + 1+.
   #
-  # pkg:gem/ast_transform#lib/ast_transform/layout.rb:15
+  # pkg:gem/ast_transform#lib/ast_transform/layout.rb:16
   def cursor; end
 
-  # Appends +text+ to the current line with a `; ` separator. The last line is never blank here: padding blanks
-  # are only created inside +place+, which immediately overwrites the padded line.
+  # Appends +text+ to the current line with a `; ` separator — unless the current line is sealed, in which case
+  # the text opens a fresh line (alignment degrades by one more line; validity is preserved). The last line is
+  # never blank here: padding blanks are only created inside +place+, which immediately overwrites the padded
+  # line.
   #
-  # pkg:gem/ast_transform#lib/ast_transform/layout.rb:45
+  # pkg:gem/ast_transform#lib/ast_transform/layout.rb:53
   def pack(text); end
 
   # Places +text+ at +target_line+ when the cursor hasn't passed it; otherwise packs onto the current line.
@@ -225,23 +185,26 @@ class ASTTransform::Layout
   # visually close to the source. Packed text ignores the column, as do continuation lines (they keep their own
   # relative indentation).
   #
-  # pkg:gem/ast_transform#lib/ast_transform/layout.rb:24
-  def place(target_line, text, column: T.unsafe(nil)); end
+  # +seal+ declares the text's last line unextendable (the caller's property — e.g. it terminates a heredoc,
+  # whose terminator must stand alone): a subsequent pack opens a fresh line instead of joining it.
+  #
+  # pkg:gem/ast_transform#lib/ast_transform/layout.rb:28
+  def place(target_line, text, column: T.unsafe(nil), seal: T.unsafe(nil)); end
 
   # Appends +text+ on a new line unconditionally — for text that must never be `;`-packed after a statement
   # (e.g. keywords).
   #
-  # pkg:gem/ast_transform#lib/ast_transform/layout.rb:39
+  # pkg:gem/ast_transform#lib/ast_transform/layout.rb:44
   def place_on_fresh_line(text); end
 
   # @return [String] the laid-out text, with a trailing newline.
   #
-  # pkg:gem/ast_transform#lib/ast_transform/layout.rb:54
+  # pkg:gem/ast_transform#lib/ast_transform/layout.rb:63
   def to_source; end
 
   private
 
-  # pkg:gem/ast_transform#lib/ast_transform/layout.rb:60
+  # pkg:gem/ast_transform#lib/ast_transform/layout.rb:69
   def indented(text, column); end
 end
 
@@ -283,45 +246,45 @@ class ASTTransform::LineAlignedEmitter
 
   private
 
-  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:212
+  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:215
   def assert_no_custom_types(node, source_path); end
 
-  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:139
+  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:141
   def block_assignment?(node); end
 
-  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:196
+  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:199
   def closer_column(node); end
 
   # The line the container's `end`/`}` occupies in the source, when known.
   #
-  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:191
+  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:194
   def closer_line(node); end
 
-  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:182
+  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:185
   def container_body(node); end
 
-  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:153
+  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:156
   def container_delimiters(node, renderer); end
 
   # Emits a container body that may be a bare :ensure/:rescue node (their begin/end context comes from the
   # surrounding def/block/kwbegin, so the keywords must be emitted inline, aligned like statements).
   #
-  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:80
+  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:82
   def emit_body(body, layout, renderer); end
 
   # Renders a container's opener and closer from the node with its body emptied, then recurses into the body so
   # nested statements align.
   #
-  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:146
+  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:148
   def emit_container(node, layout, renderer); end
 
-  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:88
+  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:90
   def emit_ensure(node, layout, renderer); end
 
-  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:106
+  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:108
   def emit_resbody(node, layout, renderer); end
 
-  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:95
+  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:97
   def emit_rescue(node, layout, renderer); end
 
   # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:70
@@ -330,28 +293,28 @@ class ASTTransform::LineAlignedEmitter
   # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:66
   def emit_statements(statements, layout, renderer); end
 
-  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:167
+  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:170
   def empty_container(node); end
 
-  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:130
+  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:132
   def keyword_column(node); end
 
-  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:125
+  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:127
   def keyword_line(node); end
 
   # Keywords (rescue/ensure/else) cannot be `;`-packed after a statement; when their line is taken they go on a
   # fresh line instead.
   #
-  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:117
+  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:119
   def place_keyword(layout, target_line, keyword, column: T.unsafe(nil)); end
 
-  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:135
+  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:137
   def recursive_container?(node); end
 
   # Loc-less :begin nodes in statement position (e.g. a lowered thunk in a single-statement container body, carried
   # with its placement) are grouping, not structure: flatten them so each inner statement is laid out independently.
   #
-  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:203
+  # pkg:gem/ast_transform#lib/ast_transform/line_aligned_emitter.rb:206
   def statements_of(body); end
 end
 
@@ -386,6 +349,29 @@ module ASTTransform::MixinUtils
     def try_super(target, method_sym, *args, &block); end
   end
 end
+
+# The framework's parser builder: the stock builder with the parser gem's `modernize` opt-ins, which produce the
+# modern AST (`:procarg0`, `:index`/`:indexasgn`, `:lambda`, `:forward_args`, `:kwargs`, `:match_pattern`, ...).
+#
+# Unparser is written against the modern AST, so parsing in the gem's legacy compatibility shapes changes meaning
+# at emission. Two examples that matter to any transformed source:
+#
+# - Block parameters: in the modern AST `{ |a| }` is `s(:args, s(:procarg0, s(:arg, :a)))`, and a lone bare
+#   `s(:arg)` means the trailing-comma form `{ |a,| }`. The legacy shape for `{ |a| }` is that lone `s(:arg)`, so
+#   Unparser emitted `|a,|` and every one-parameter block auto-splatted its argument (#21).
+# - Keyword arguments: with `emit_kwargs` off, `foo(bar: 1)` and `foo({ bar: 1 })` both parse as :hash; Unparser
+#   braces :hash and not :kwargs, and Ruby 3+ treats the two as different calls.
+#
+# The flags are class-level ivars, so modernizing here opts in this builder only — the global
+# Parser::Builders::Default stays untouched.
+#
+# NOTE: parsed nodes deliberately stay plain Parser::AST::Node. Custom node classes exist only for registered
+# custom types (see ASTTransform::Node), which are IR and never reach Unparser: AST::Node#eql? compares class, and
+# Unparser verifies dynamic-string emission by re-parsing and comparing eql? against the freshly parsed
+# (plain-class) node — custom-class nodes of standard types would fail that verification.
+#
+# pkg:gem/ast_transform#lib/ast_transform/modern_builder.rb:25
+class ASTTransform::ModernBuilder < ::Prism::Translation::Parser::Builder; end
 
 # Base class for custom IR nodes. Transform authors subclass it and register a custom node type to get type-routed
 # construction from +s+ with domain accessors:
@@ -431,11 +417,19 @@ class ASTTransform::Node < ::Parser::AST::Node
 end
 
 # Owns source → AST parsing: Prism's C parser through its whitequark translation layer, so every consumer gets the
-# node vocabulary Parser::AST::Processor understands. Transformer parses through this seam, and ASTTransform.parse
-# exposes it to analysis-only consumers that never emit.
+# node vocabulary Parser::AST::Processor understands. Transformer parses through this seam; analysis-only
+# consumers that never emit instantiate it directly and keep the instance for as many parses as they need.
 #
 # pkg:gem/ast_transform#lib/ast_transform/source_parser.rb:11
 class ASTTransform::SourceParser
+  # Constructs a new SourceParser instance.
+  #
+  # ModernBuilder is a required implementation detail, not an injection seam: the framework's emission depends
+  # on the modern AST shapes it produces, so every parse goes through it.
+  #
+  # pkg:gem/ast_transform#lib/ast_transform/source_parser.rb:16
+  def initialize; end
+
   # Parses the given +source+.
   #
   # @param source [String] The input source code.
@@ -444,7 +438,7 @@ class ASTTransform::SourceParser
   #
   # @return [Parser::AST::Node] The AST.
   #
-  # pkg:gem/ast_transform#lib/ast_transform/source_parser.rb:19
+  # pkg:gem/ast_transform#lib/ast_transform/source_parser.rb:27
   def parse(source, file_path: T.unsafe(nil)); end
 
   # Parses the source in the given +file_path+.
@@ -453,27 +447,21 @@ class ASTTransform::SourceParser
   #
   # @return [Parser::AST::Node] The AST.
   #
-  # pkg:gem/ast_transform#lib/ast_transform/source_parser.rb:29
+  # pkg:gem/ast_transform#lib/ast_transform/source_parser.rb:39
   def parse_file(file_path); end
 
   private
 
-  # Builds a source buffer over +source+ in the parser's default encoding.
+  # Builds a source buffer over +source+ in the given +encoding+.
   #
   # @param source [String] The input source code.
   # @param file_path [String] The file path recorded on the buffer.
+  # @param encoding [Encoding] The encoding the buffer's source is coerced to.
   #
   # @return [Parser::Source::Buffer] The buffer.
   #
-  # pkg:gem/ast_transform#lib/ast_transform/source_parser.rb:41
-  def create_buffer(source, file_path); end
-
-  # The memoized parser, reset between parses.
-  #
-  # @return [Prism::Translation::Parser] The parser.
-  #
-  # pkg:gem/ast_transform#lib/ast_transform/source_parser.rb:51
-  def parser; end
+  # pkg:gem/ast_transform#lib/ast_transform/source_parser.rb:52
+  def create_buffer(source, file_path, encoding); end
 end
 
 # Renders individual statements to text via Unparser, working around the two consequences of unparsing them in
@@ -502,6 +490,17 @@ class ASTTransform::StatementRenderer
   # pkg:gem/ast_transform#lib/ast_transform/statement_renderer.rb:54
   def aligned_render(node); end
 
+  # Whether +render+ must be the last text on its final line: a render ending on a heredoc terminator (Unparser
+  # falls back to `<<-HEREDOC` form when its quoted-string round-trip fails) cannot have anything `;`-packed
+  # after it — the terminator must stand alone, so a join unterminates the heredoc. Probed by re-parse, the same
+  # verification style as +compress_to_single_line+, behind a cheap textual gate: only a heredoc makes a last
+  # line unextendable, and every heredoc opener contains +<<+. A false positive (the probe failing for another
+  # reason, e.g. an isolated container opener carrying a heredoc argument) costs one line of alignment, never
+  # correctness.
+  #
+  # pkg:gem/ast_transform#lib/ast_transform/statement_renderer.rb:72
+  def line_terminal?(render); end
+
   # @param node [Parser::AST::Node] the statement to render.
   # @return [String] Unparser's render, informed of the tree's locals.
   #
@@ -510,8 +509,11 @@ class ASTTransform::StatementRenderer
 
   private
 
-  # pkg:gem/ast_transform#lib/ast_transform/statement_renderer.rb:67
+  # pkg:gem/ast_transform#lib/ast_transform/statement_renderer.rb:89
   def compress_to_single_line(render); end
+
+  # pkg:gem/ast_transform#lib/ast_transform/statement_renderer.rb:82
+  def parses?(source); end
 
   class << self
     # Builds a renderer for statements of +node+'s tree, holding every local bound anywhere in it — an

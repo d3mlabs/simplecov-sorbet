@@ -16,19 +16,21 @@ Gem::Specification.new do |spec|
     "syntactically and feeds their line ranges into SimpleCov's skip machinery."
   spec.homepage      = "https://github.com/d3mlabs/simplecov-sorbet"
   spec.license       = "MIT"
-  spec.files         = %x(git ls-files -z).split("\x0").reject do |f|
-    f.match(%r{^(test|spec|features|sorbet)/})
-  end
+  # dev:files
+  rules = [["lib", true], ["lib/**/*", true], ["LICENSE.txt", true], ["LICENSE.txt/**/*", true], ["README.md", true], ["README.md/**/*", true], ["CHANGELOG.md", true], ["CHANGELOG.md/**/*", true]]
+  spec.files = Dir.glob("**/*", File::FNM_DOTMATCH, base: __dir__).select do |path|
+    File.file?(File.join(__dir__, path)) &&
+      rules.reduce(false) { |kept, (glob, keep)| File.fnmatch?(glob, path, File::FNM_PATHNAME | File::FNM_DOTMATCH) ? keep : kept }
+  end.sort
+  # dev:end
   spec.require_paths = ["lib"]
   spec.required_ruby_version = ">= 3.3"
 
-  # Development dependencies live in the Gemfile (Gemspec/DevelopmentDependencies).
-
-  # Runtime dependencies
-  # simplecov ~> 1.0: Directive.disabled_ranges is the seam this gem extends.
-  spec.add_runtime_dependency "simplecov", "~> 1.0"
-  # ast_transform ~> 3.1: AbstractAnalysis + ASTTransform.parse (Prism-backed).
-  spec.add_runtime_dependency "ast_transform", "~> 3.1"
-  # sorbet-runtime backs the inline sigs; the audience is Sorbet codebases, so it is already in their bundle.
-  spec.add_runtime_dependency "sorbet-runtime"
+  # Runtime dependencies: the `runtime` group of dependencies.rb, rendered
+  # by `dev deps update`; the development ones are its other groups.
+  # dev:dependencies
+  spec.add_dependency "simplecov", ">= 1.0.0", "< 2.0.0"
+  spec.add_dependency "ast_transform", ">= 3.1.0", "< 4.0.0"
+  spec.add_dependency "sorbet-runtime"
+  # dev:end
 end

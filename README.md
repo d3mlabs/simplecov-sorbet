@@ -64,13 +64,15 @@ Skips apply through SimpleCov's directive machinery, which drives its line class
 
 This repo is managed with d3mlabs' `dev` tool (`dev up`, `dev test`, `dev style`, `dev typecheck`; `dev test-ruby 3.3` runs the suite under an older supported Ruby via Homebrew's `ruby@3.3`), but plain Bundler works without it: `bundle install`, then `bundle exec rake test`. The Ruby version is declared in `dependencies.rb` and mirrored in `.ruby-version`.
 
+The gem's dependencies are declared in `dependencies.rb` too: the `runtime` group is what the gem runs on, the other groups are this repo's tooling. `dev deps update` renders them into the two `# dev:…` regions of `simplecov-sorbet.gemspec` (dependencies and files), writes `Gemfile`, and locks `Gemfile.lock`; all three are committed, so `bundle install` and `gem build simplecov-sorbet.gemspec` need no dev. To add or move a dependency, edit `dependencies.rb` and run `dev deps update`; everything in the gemspec outside the regions is edited by hand.
+
 ## Releasing a New Version
 
 From a clean checkout of `main`:
 
 ```
-dev release          # auto-increments the patch version (0.1.0 → 0.1.1)
-dev release 0.2.0    # explicit version
+dev publish          # auto-increments the patch version (0.1.0 → 0.1.1)
+dev publish 0.2.0    # explicit version
 ```
 
 The script ([bin/release.rb](bin/release.rb)) bumps `lib/simplecov/sorbet/version.rb` and `Gemfile.lock`, commits, tags `v<version>`, pushes, creates the GitHub release, and then watches the [release workflow](.github/workflows/release.yml) — which validates that the tag matches `version.rb`, builds the gem, and publishes it to [rubygems.org](https://rubygems.org) via [Trusted Publishing](https://guides.rubygems.org/trusted-publishing/) — until the publish succeeds.
