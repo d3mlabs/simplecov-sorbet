@@ -1,4 +1,20 @@
 name: simplecov-sorbet
+# The gem is a target (dev#941): `dev deps update` maintains the
+# `# dev:dependencies` and `# dev:files` regions of simplecov-sorbet.gemspec
+# from the runtime group and the files below, writes the Gemfile, and
+# locks Gemfile.lock with CHECKSUMS. Contributors without dev run the
+# committed renders: `bundle install`, `gem build simplecov-sorbet.gemspec`.
+targets:
+  simplecov-sorbet:
+    desc: The simplecov-sorbet gem (lib, LICENSE, README, CHANGELOG)
+    deps: [runtime]
+    packager:
+      rubygem:
+        files:
+          - /lib
+          - /LICENSE.txt
+          - /README.md
+          - /CHANGELOG.md
 commands:
   up:
     desc: Install gems
@@ -15,6 +31,8 @@ commands:
   test-ruby:
     desc: Run the suite under a Ruby the gemspec promises but the lock does not cover (Homebrew ruby@<minor>)
     run: ./bin/test-ruby.sh
-  release:
-    desc: Release a new version (bump, tag, push; CI publishes to rubygems.org)
+  # Not `release`: with `targets:` declared that verb is dev's cut, and this
+  # gem's cut is the tag push the release workflow publishes from.
+  publish:
+    desc: Publish a new version (bump version.rb, tag, push; CI publishes to rubygems.org)
     run: ./bin/release.rb
