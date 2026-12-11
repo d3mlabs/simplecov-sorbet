@@ -7,7 +7,9 @@ name: simplecov-sorbet
 targets:
   simplecov-sorbet:
     desc: The simplecov-sorbet gem (lib, LICENSE, README, CHANGELOG)
-    deps: [runtime]
+    # `project` beside `runtime`: the gems install under the project's Ruby
+    # pin, and a target consuming bundler rows must reach that pin.
+    deps: [runtime, project]
     packager:
       rubygem:
         files:
