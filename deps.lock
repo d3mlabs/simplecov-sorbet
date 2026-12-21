@@ -68,3 +68,8 @@ bundler:
     version: 0.20.0
     hash: SHA256=b375ed7bf51d2c86c09543eafedd0de85513634187c0f7a062615af8bb9347a0
     source: 0.20.0
+  simplecov-lcov:
+    group: test
+    version: 0.9.0
+    hash: SHA256=7a77a31e200a595ed4b0249493056efd0c920601f53d2ef135ca34ee796346cd
+    source: 0.9.0
