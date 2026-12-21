@@ -1,5 +1,4 @@
 [![CI](https://github.com/d3mlabs/simplecov-sorbet/actions/workflows/ci.yml/badge.svg)](https://github.com/d3mlabs/simplecov-sorbet/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/d3mlabs/simplecov-sorbet/branch/main/graph/badge.svg)](https://codecov.io/gh/d3mlabs/simplecov-sorbet)
 
 # SimpleCov::Sorbet
 
@@ -19,7 +18,7 @@ ResolvedSegment = T.type_alias do
 end
 ```
 
-  never executes — and SimpleCov (and any patch-coverage gate built on it, like Codecov's) reports those lines as uncovered.
+  never executes — and SimpleCov (and any patch-coverage gate built on it) reports those lines as uncovered.
 
 - **`sig` blocks** (bare or with a receiver such as `T::Sig::WithoutRuntime.sig`). Sigs are type metadata whose correctness `srb tc` owns; coverage should measure behavior. Skipping them sharpens the signal: an untested method reports its *body* as the miss, without sig-line noise — and `T::Sig::WithoutRuntime` sigs, which never evaluate at runtime, stop being permanent false positives. Detection matches any `sig` call with a multi-line block; a non-Sorbet DSL also named `sig` would be over-matched, an accepted risk in a Sorbet codebase.
 
@@ -63,6 +62,8 @@ Skips apply through SimpleCov's directive machinery, which drives its line class
 ## Development
 
 This repo is managed with d3mlabs' `dev` tool (`dev up`, `dev test`, `dev style`, `dev typecheck`; `dev test-ruby 3.3` runs the suite under an older supported Ruby via Homebrew's `ruby@3.3`), but plain Bundler works without it: `bundle install`, then `bundle exec rake test`. The Ruby version is declared in `dependencies.rb` and mirrored in `.ruby-version`.
+
+The suite's own coverage runs through this gem and is written as LCOV to `coverage/lcov.info` (alongside the HTML report). `dev coverage` reads that file against the branch's added or changed lines and fails on any with no hits; CI runs it after `dev test`, so the same verdict is available locally before a PR opens. A skipped construct has no record in the report, which is what keeps a PR that only adds a `sig` from failing the gate.
 
 The gem's dependencies are declared in `dependencies.rb` too: the `runtime` group is what the gem runs on, the other groups are this repo's tooling. `dev deps update` renders them into the two `# dev:…` regions of `simplecov-sorbet.gemspec` (dependencies and files), writes `Gemfile`, and locks `Gemfile.lock`; all three are committed, so `bundle install` and `gem build simplecov-sorbet.gemspec` need no dev. To add or move a dependency, edit `dependencies.rb` and run `dev deps update`; everything in the gemspec outside the regions is edited by hand.
 

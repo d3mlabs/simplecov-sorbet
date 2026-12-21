@@ -6,4 +6,5 @@
 
 module ::Dev::Deps; end
 module SimpleCov::Sorbet::IgnoredRangesTest::Where; end
+module SimpleCov::Sorbet::LcovFormatterTest::Cleanup; end
 module SimpleCov::Sorbet::SourceFileIntegrationTest::Cleanup; end

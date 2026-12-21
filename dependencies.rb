@@ -27,6 +27,7 @@ Dev::Deps.define do
     gem "minitest-reporters", "^1.4"
     gem "rake", "^13.0"
     gem "rspock", "^3.0"
+    gem "simplecov-lcov", "^0.9"
   end
 
   # The org tier (inherits rubocop-shopify, brings rubocop-sorbet).
